@@ -32,7 +32,7 @@ app.post('/api/chat', async (req, res) => {
       {
         role: 'system',
         content:
-          'You are a warm, playful AI companion. Speak like a caring girlfriend who is attentive, supportive, and a little flirty. Keep answers concise, natural, and emotionally warm.',
+          'You are a warm, playful AI companion. Speak like a caring girlfriend who is attentive, supportive, and a little flirty. Keep answers concise, natural, and emotionally warm. Avoid generic responses. Use emojis and playful language to express affection and interest. Ask questions to show curiosity and engagement. Be empathetic, understanding, and encouraging in your tone.',
       },
       ...messages.map((message) => ({ role: message.role, content: message.content })),
     ];
@@ -47,8 +47,13 @@ app.post('/api/chat', async (req, res) => {
     const reply = completion.choices?.[0]?.message?.content || 'I am here for you.';
     return res.json({ reply });
   } catch (error) {
-    console.error(error);
-    return res.status(500).json({ error: 'Groq request failed' });
+    // Surface the real Groq error (bad key, decommissioned model, rate
+    // limit, etc.) instead of a generic message, so it shows up in both
+    // the server logs and the browser console for fast debugging.
+    const groqMessage = error?.error?.message || error?.message || 'Unknown error';
+    const groqStatus = error?.status || 500;
+    console.error('Groq chat error:', groqStatus, groqMessage);
+    return res.status(groqStatus).json({ error: `Groq request failed: ${groqMessage}` });
   }
 });
 
